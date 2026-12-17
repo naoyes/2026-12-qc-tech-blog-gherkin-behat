@@ -10,6 +10,8 @@ final class BudgetChangePolicy
         int $currentBudget,
         int $requestedBudget
     ): bool {
-        return false;
+        $increase = $requestedBudget - $currentBudget;
+
+        return $increase > intdiv($currentBudget, 5);
     }
 }
