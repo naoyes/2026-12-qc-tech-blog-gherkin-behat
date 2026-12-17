@@ -47,8 +47,9 @@ final class BudgetChangeContext implements Context
         $this->response = $client->getResponse();
     }
 
-    #[Then('上長の承認が必要と判定される')]
-    public function approvalIsRequired(): void
+
+    #[Then('/^上長の承認が(必要|不要)と判定される$/u')]
+    public function approvalIsDecided(string $decision): void
     {
         if ($this->response === null) {
             throw new LogicException('No response received.');
@@ -69,8 +70,16 @@ final class BudgetChangeContext implements Context
             JSON_THROW_ON_ERROR
         );
 
-        if ($data !== ['requiresApproval' => true]) {
-            throw new RuntimeException('Expected approval to be required.');
+        $expected = $decision === '必要';
+
+        if ($data !== ['requiresApproval' => $expected]) {
+            throw new RuntimeException(
+                sprintf(
+                    'Expected approval decision: %s. Actual response: %s',
+                    $decision,
+                    $this->response->getContent()
+                )
+            );
         }
     }
 
