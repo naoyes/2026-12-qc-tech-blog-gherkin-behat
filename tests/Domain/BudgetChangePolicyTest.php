@@ -5,43 +5,30 @@ declare(strict_types=1);
 namespace App\Tests\Domain;
 
 use App\Domain\BudgetChangePolicy;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class BudgetChangePolicyTest extends TestCase
 {
-    public function testApprovalIsNotRequiredForExactlyTwentyPercentIncrease(): void
-    {
+    #[DataProvider('approvalDecisionCases')]
+    public function testRequiresApproval(
+        int $currentBudget,
+        int $requestedBudget,
+        bool $expected
+    ): void {
         $policy = new BudgetChangePolicy();
 
-        self::assertFalse(
-            $policy->requiresApproval(100_000, 120_000)
+        self::assertSame(
+            $expected,
+            $policy->requiresApproval($currentBudget, $requestedBudget)
         );
     }
 
-    public function testApprovalIsRequiredForMoreThanTwentyPercentIncrease(): void
+    public static function approvalDecisionCases(): iterable
     {
-        $policy = new BudgetChangePolicy();
-
-        self::assertTrue(
-            $policy->requiresApproval(100_000, 120_001)
-        );
-    }
-
-    public function testApprovalIsNotRequiredForIncreaseBelowFiftyThousandYen(): void
-    {
-        $policy = new BudgetChangePolicy();
-
-        self::assertFalse(
-            $policy->requiresApproval(300_000, 349_999)
-        );
-    }
-
-    public function testApprovalIsRequiredForIncreaseOfFiftyThousandYen(): void
-    {
-        $policy = new BudgetChangePolicy();
-
-        self::assertTrue(
-            $policy->requiresApproval(300_000, 350_000)
-        );
+        yield 'ちょうど20%の増額' => [100_000, 120_000, false];
+        yield '20%を超える増額' => [100_000, 120_001, true];
+        yield '50,000円未満の増額' => [300_000, 349_999, false];
+        yield 'ちょうど50,000円の増額' => [300_000, 350_000, true];
     }
 }
